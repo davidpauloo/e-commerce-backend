@@ -7,7 +7,7 @@ const {
   getAllBeneficiaries,
 } = require("../controllers/beneficiaryController");
 
-router.get("/",authMiddleware, getAllBeneficiaries);
+router.get("/", getAllBeneficiaries);
 router.post("/add",authMiddleware, logActivity("Added Beneficiary"), addBeneficiary);
 router.post(
   "/:id/status",authMiddleware,
