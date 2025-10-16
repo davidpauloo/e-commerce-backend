@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Link, NavLink } from "react-router-dom";
 import "../../css/styles.css";
 import "../../css/adminsidebar.css";
@@ -22,6 +23,7 @@ import {
   Activity,
   Settings,
 } from "lucide-react";
+import { getAnalytics } from "../../services/api";
 
 ChartJS.register(
   CategoryScale,
@@ -58,6 +60,39 @@ const centerTextPlugin = {
 };
 
 export default function Dashboard() {
+  const [analytics, setAnalytics] = useState({
+    totalOrders: 0,
+    totalInventory: 0,
+    pendingOrders: 0,
+    totalSold: 0,
+    totalRunningSales: 0
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchAnalytics();
+    // Auto-refresh every 30 seconds
+    const interval = setInterval(fetchAnalytics, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchAnalytics = async () => {
+    try {
+      setLoading(true);
+      const response = await getAnalytics();
+      if (response.success) {
+        setAnalytics(response.data);
+        setError(null);
+      }
+    } catch (err) {
+      console.error('Failed to fetch analytics:', err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Line chart (Sales Analytics)
   const lineData = {
     labels: [
@@ -179,6 +214,20 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {error && (
+          <div style={{ 
+            padding: '12px', 
+            background: '#fee', 
+            color: '#ef4444', 
+            borderRadius: '8px', 
+            margin: '12px 0' 
+          }}>
+            ⚠️ Failed to load analytics: {error}
+            <br />
+            <small>Make sure the backend server is running on port 5001</small>
+          </div>
+        )}
+
         <div className="admin-dashboard-content">
           <div className="admin-main-content">
             {/* KPI Cards */}
@@ -186,25 +235,43 @@ export default function Dashboard() {
               <div className="admin-kpi-card">
                 <div className="admin-kpi-icon">🛒</div>
                 <div className="admin-kpi-main">
-                  <div className="admin-kpi-value">100</div>
+                  <div className="admin-kpi-value">
+                    {loading ? '--' : analytics.totalOrders}
+                  </div>
                   <div className="admin-kpi-label">Total Orders</div>
-                  <div className="admin-kpi-growth">+4% (30 days)</div>
+                  <div className="admin-kpi-growth">
+                    {loading ? 'Loading...' : '✓ System Connected'}
+                  </div>
                 </div>
               </div>
 
               <div className="admin-kpi-card">
-                <div className="admin-donut-wrap" style={{ textAlign: "center", width: "100%" }}>
-                  <div
-                    className="admin-donut"
-                    style={{ width: "160px", height: "160px", margin: "0 auto" }}
-                  >
-                    <Doughnut
-                      data={doughnutData}
-                      options={doughnutOptions}
-                      plugins={[centerTextPlugin]}
-                    />
+                <div className="admin-kpi-icon">📦</div>
+                <div className="admin-kpi-main">
+                  <div className="admin-kpi-value">
+                    {loading ? '--' : analytics.totalInventory}
                   </div>
-                  <div className="admin-donut-label">Donation Analytics</div>
+                  <div className="admin-kpi-label">Total Inventory</div>
+                </div>
+              </div>
+
+              <div className="admin-kpi-card">
+                <div className="admin-kpi-icon">⏳</div>
+                <div className="admin-kpi-main">
+                  <div className="admin-kpi-value">
+                    {loading ? '--' : analytics.pendingOrders}
+                  </div>
+                  <div className="admin-kpi-label">Pending Orders</div>
+                </div>
+              </div>
+
+              <div className="admin-kpi-card">
+                <div className="admin-kpi-icon">✅</div>
+                <div className="admin-kpi-main">
+                  <div className="admin-kpi-value">
+                    {loading ? '--' : analytics.totalSold}
+                  </div>
+                  <div className="admin-kpi-label">Items Sold</div>
                 </div>
               </div>
             </div>
@@ -214,7 +281,11 @@ export default function Dashboard() {
               <div className="admin-chart-header">
                 <div>
                   <h2>Sales Analytics</h2>
-                  <p>Overview of sales performance</p>
+                  <p>
+                    Total Running Sales: <strong>
+                      ₱{loading ? '--' : analytics.totalRunningSales.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                    </strong>
+                  </p>
                 </div>
                 <button className="admin-chip">📊 Save Report</button>
               </div>
